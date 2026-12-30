@@ -1,0 +1,12 @@
+{
+  "name": "camfit-partner",
+  "version": "0.1.0",
+  "description": "캠핏 파트너 서버용 모듈. 캠핏 로그인(OAuth), 토큰 갱신, 요청 서명을 처리한다",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "repository": { "type": "git", "url": "git+https://github.com/camfit-org/stayfit-widgets.git", "directory": "packages/partner" },
+  "license": "UNLICENSED",
+  "scripts": { "build": "tsc -p tsconfig.json", "prepublishOnly": "npm run build" }
+}

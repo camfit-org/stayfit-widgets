@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>파트너 사이트 데모</title>
+    <style>
+      /* 파트너 사이트의 모양이 위젯에 번지지 않는지 보려고 일부러 다르게 둔다 */
+      body { margin: 0; background: #f6f1e8; color: #2b3a55; font-family: Georgia, 'Nanum Myeongjo', serif; }
+      main { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
+      header p { margin: 4px 0 0; font-size: 15px; }
+      h1 { margin: 0; font-size: 28px; }
+      h2 { margin: 48px 0 16px; font-size: 20px; }
+      a { color: #c00; text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>예시 펜션마을</h1>
+        <p>가상의 파트너 사이트입니다. 사진과 문구는 모두 예시입니다.</p>
+      </header>
+      <h2>추천</h2>
+      <div id="banner"></div>
+      <h2>기획전</h2>
+      <div id="exhibitions"></div>
+      <h2>예약 내역</h2>
+      <div id="bookings"></div>
+      <h2>쿠폰</h2>
+      <div id="coupons"></div>
+    </main>
+    <script type="module">
+      import { init } from '/src/sdk/index.ts';
+      const query = new URLSearchParams(location.search);
+      const camfit = init({
+        key: query.get('key') ?? 'pk_demo_demo_demo_demo_demo',
+        widgetOrigin: 'http://localhost:5190',
+        apiBase: query.get('api') ?? 'http://localhost:5190',
+        theme: { accent: '#2b3a55', radius: 8 },
+      });
+      camfit.mount('#banner', 'banners');
+      camfit.mount('#exhibitions', 'exhibitions');
+      camfit.mount('#bookings', 'bookings');
+      camfit.mount('#coupons', 'coupons');
+    </script>
+  </body>
+</html>

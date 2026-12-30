@@ -1,0 +1,81 @@
+/*
+ * 캠핏 파트너 컴포넌트의 모양. 값은 모두 여기 변수에 모은다.
+ * 방향(무채색 바탕, 검정 버튼, 초록은 작은 표시만, 요소는 최소)은 team-design 의 스테이핏 기록을 따른다.
+ * 구체적인 값은 디자인 시스템 값을 받기 전 «임의 초안»이다. 디자인 보강 때 이 블록을 맞춘다.
+ */
+.cf-root {
+  --cf-accent: #111111;
+  --cf-on-accent: #ffffff;
+  --cf-radius: 12px;
+  --cf-font: Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  --cf-text: #111111;
+  --cf-text-sub: #666666;
+  --cf-line: #e5e5e5;
+  --cf-fill: #f3f3f3;
+  --cf-point: #006d3d;
+  --cf-gap: 16px;
+
+  container-type: inline-size;
+  color: var(--cf-text);
+  font-family: var(--cf-font);
+  font-size: 15px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+body { margin: 0; }
+.cf-root *, .cf-root *::before { box-sizing: border-box; }
+.cf-root ul { margin: 0; padding: 0; list-style: none; }
+.cf-root p { margin: 0; }
+.cf-root a { color: inherit; text-decoration: none; }
+.cf-root img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cf-root strong { font-weight: 700; }
+.cf-root :is(a, button):focus-visible { outline: 2px solid var(--cf-accent); outline-offset: 2px; border-radius: var(--cf-radius); }
+.cf-sub { color: var(--cf-text-sub); font-size: 14px; }
+.cf-media { display: block; overflow: hidden; border-radius: var(--cf-radius); background: var(--cf-fill); }
+
+/* 사진 칸은 2:1. 개발 DB 의 기획전과 배너 이미지 대부분이 이 비율이고 글자가 들어 있어 자르면 안 된다(2026-12-30 확인) */
+/* 기획전 — 좁으면 옆으로 밀고, 넓으면 세 칸 */
+.cf-root .cf-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 72%; gap: var(--cf-gap); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.cf-rail::-webkit-scrollbar { display: none; }
+.cf-rail > * { scroll-snap-align: start; min-width: 0; }
+@container (min-width: 640px) {
+  .cf-root .cf-rail { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 28px; overflow: visible; }
+}
+.cf-exhibition { display: grid; gap: 4px; }
+.cf-exhibition .cf-media { aspect-ratio: 2 / 1; margin-bottom: 8px; }
+.cf-exhibition strong { font-size: 16px; line-height: 1.4; }
+.cf-skeleton { aspect-ratio: 2 / 1; border-radius: var(--cf-radius); background: var(--cf-fill); }
+
+/* 배너 */
+.cf-banner { position: relative; }
+.cf-root .cf-banner ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--cf-radius); scrollbar-width: none; }
+.cf-banner ul::-webkit-scrollbar { display: none; }
+.cf-banner li { flex: 0 0 100%; aspect-ratio: 2 / 1; scroll-snap-align: start; background: var(--cf-fill); }
+.cf-banner li a { display: block; height: 100%; }
+.cf-root :is(.cf-banner, .cf-rail) a:focus-visible { outline-offset: -4px; }
+.cf-banner__nav { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; border-radius: 999px; background: rgb(0 0 0 / 60%); color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cf-banner__nav button { width: 32px; height: 32px; border: 0; background: none; color: inherit; font: inherit; font-size: 18px; cursor: pointer; }
+.cf-banner__nav button:disabled { opacity: 0.4; cursor: default; }
+
+/* 예약 내역 */
+.cf-list > li + li { border-top: 1px solid var(--cf-line); }
+.cf-booking { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--cf-gap); padding: 16px 0; }
+.cf-booking .cf-media { width: 96px; height: 96px; }
+.cf-booking__body { display: grid; align-content: start; }
+.cf-booking__body strong { font-size: 16px; }
+.cf-booking__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 4px; font-size: 14px; }
+.cf-status { color: var(--cf-text-sub); font-size: 14px; }
+.cf-booking--upcoming .cf-status { color: var(--cf-point); font-weight: 600; }
+:is(.cf-booking--cancelled, .cf-booking--transferred) :is(strong, .cf-booking__foot) { color: var(--cf-text-sub); }
+:is(.cf-booking--cancelled, .cf-booking--transferred) .cf-media { opacity: 0.5; }
+
+/* 쿠폰 */
+.cf-coupon { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--cf-gap); padding: 16px 0; }
+.cf-coupon__value { font-size: 20px; }
+.cf-coupon__body { display: grid; }
+
+/* 안내와 버튼 */
+.cf-state { display: grid; justify-items: center; gap: 16px; padding: 40px 16px; color: var(--cf-text-sub); text-align: center; }
+.cf-button { min-height: 44px; padding: 0 20px; border: 1px solid var(--cf-accent); border-radius: var(--cf-radius); background: var(--cf-accent); color: var(--cf-on-accent); font: inherit; font-weight: 600; cursor: pointer; }
+.cf-button--line { border-color: currentColor; background: transparent; color: var(--cf-text); }
