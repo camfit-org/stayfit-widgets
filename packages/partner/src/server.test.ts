@@ -3,7 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { CamfitPartner, type TokenSet } from '.';
 
-const partner = new CamfitPartner({ clientId: 'pico', keyId: 'k1', secret: 'sec', redirectUri: 'https://p.example/cb', apiBase: 'https://api.example', webBase: 'https://web.example' });
+const partner = new CamfitPartner({ clientId: 'partner', keyId: 'k1', secret: 'sec', redirectUri: 'https://p.example/cb', apiBase: 'https://api.example', webBase: 'https://web.example' });
 const issued = { access_token: 'a2', refresh_token: 'r2', expires_in: 3600, scope: 'profile bookings' };
 const old: TokenSet = { accessToken: 'a1', refreshToken: 'r1', expiresAt: 0, scope: 'profile bookings' };
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllGlobals());
 test('로그인 주소에는 확인값의 해시만 싣고, 돌아온 state 가 다르면 거절한다', async () => {
   const { url, state, codeVerifier } = partner.startLogin();
   const q = new URL(url).searchParams;
-  expect([q.get('client_id'), q.get('redirect_uri'), q.get('code_challenge_method'), q.get('state')]).toEqual(['pico', 'https://p.example/cb', 'S256', state]);
+  expect([q.get('client_id'), q.get('redirect_uri'), q.get('code_challenge_method'), q.get('state')]).toEqual(['partner', 'https://p.example/cb', 'S256', state]);
   expect(q.get('code_challenge')).toBe(createHash('sha256').update(codeVerifier).digest('base64url'));
   expect(url).not.toContain(codeVerifier);
   await expect(partner.finishLogin({ code: 'c', state: 'x' }, { state, codeVerifier })).rejects.toMatchObject({ code: 'STATE_MISMATCH' });

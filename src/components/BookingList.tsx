@@ -11,11 +11,11 @@ export interface Booking {
   checkIn: string;
   checkOut: string;
   price: number;
-  status: 'pending' | 'upcoming' | 'done' | 'cancelled' | 'transferred';
+  status: 'checking' | 'pending' | 'upcoming' | 'done' | 'cancelled' | 'transferred';
   link: string;
 }
 
-const STATUS = { pending: '결제 대기', upcoming: '이용 예정', done: '이용 완료', cancelled: '취소됨', transferred: '양도 완료' } as const;
+const STATUS = { checking: '자리 확인 중', pending: '결제 대기', upcoming: '이용 예정', done: '이용 완료', cancelled: '취소됨', transferred: '양도 완료' } as const;
 
 export function BookingList({ bookings }: { bookings: Booking[] }) {
   if (!bookings.length) return <StateMessage text="예약 내역이 없어요" />;
