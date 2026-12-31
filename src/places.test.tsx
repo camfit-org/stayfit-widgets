@@ -108,9 +108,9 @@ test('숙소부터 결제 완료까지 간다. 로그인과 결제는 캠핏 창
   expect(screen.getByText('140,000원부터', { selector: '.cf-room *' })).toBeTruthy();
   expect(screen.queryByRole('radio')).toBeNull();
   await pickDates('2027-01-15', '2027-01-17');
-  expect(paths()).toEqual(['places', 'places/p1', 'places/p1/stay?checkIn=2027-01-15&checkOut=2027-01-17']);
+  expect(paths()).toEqual(['places', 'places/p1', 'places/p1/stay?checkIn=2027-01-15&checkOut=2027-01-17&adults=2&teens=0&children=0']);
   expect(fetchMock.mock.calls.every(([, init]) => JSON.stringify(init) === '{"headers":{"X-Camfit-Widget-Session":"s"}}')).toBe(true);
-  expect(screen.getByText('총액은 기준 인원 요금이에요')).toBeTruthy();
+  expect(screen.getByText('총액은 고른 인원의 요금이에요')).toBeTruthy();
   expect(screen.getByRole<HTMLInputElement>('radio', { name: /별빛동 1호.*예약 불가/ }).disabled).toBe(true);
   expect(screen.getByRole<HTMLButtonElement>('button', { name: '다음' }).disabled).toBe(true);
   await click(screen.getByRole('radio', { name: /숲속동 3호.*2박 총 340,000원/ }));
@@ -118,12 +118,12 @@ test('숙소부터 결제 완료까지 간다. 로그인과 결제는 캠핏 창
 
   expect(screen.getByRole('heading', { name: '예약 확인' })).toBe(document.activeElement);
   const text = document.body.textContent!;
-  for (const part of ['별무리고개 글램핑', '숲속동 3호', '1.15(금) 15:00', '1.17(일) 11:00', '2박', '340,000원', '최종 금액은 캠핏 창에서']) expect(text).toContain(part);
+  for (const part of ['별무리고개 글램핑', '숲속동 3호', '1.15(금) 15:00', '1.17(일) 11:00', '2박', '340,000원', '성인 2명', '최종 금액은 캠핏 창에서']) expect(text).toContain(part);
   // 누르는 처리 안에서 바로 열려야 브라우저가 막지 않는다
   fireEvent.click(screen.getByText('예약하기'));
   expect(open).toHaveBeenCalledTimes(1);
   expect(String(open.mock.calls[0]![0])).toMatch(/^https:\/\/web\.example\/partner-widget\/booking\?/);
-  expect(query()).toEqual({ client: 'c1', campId: 'p1', zoneId: 'p1-1', checkIn: '2027-01-15', checkOut: '2027-01-17', state: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/) });
+  expect(query()).toEqual({ client: 'c1', campId: 'p1', zoneId: 'p1-1', checkIn: '2027-01-15', checkOut: '2027-01-17', adults: '2', teens: '0', children: '0', state: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/) });
   expect(screen.getByText(/캠핏 창에서 로그인과 결제를 진행해 주세요/)).toBeTruthy();
   expect(isPaid()).toBe(false);
 
@@ -138,6 +138,23 @@ test('숙소부터 결제 완료까지 간다. 로그인과 결제는 캠핏 창
   await click(screen.getByText('처음으로'));
   await click(screen.getByText('별무리고개 글램핑'));
   expect(screen.getByText('입실일을 골라 주세요')).toBeTruthy();
+});
+
+test('인원을 바꾸면 그 인원의 요금을 다시 묻고 캠핏 창에 싣는다', async () => {
+  const { open, query } = openPopup();
+  await openApp();
+  await click(screen.getByText('별무리고개 글램핑'));
+  await pickDates('2027-01-15', '2027-01-17');
+  await click(screen.getByRole('button', { name: '청소년 늘리기' }));
+  expect(paths().at(-1)).toBe('places/p1/stay?checkIn=2027-01-15&checkOut=2027-01-17&adults=2&teens=1&children=0');
+  await click(screen.getByRole('button', { name: '성인 줄이기' }));
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: '성인 줄이기' }).disabled).toBe(true);
+  await click(screen.getByRole('radio', { name: /숲속동 3호/ }));
+  await click(screen.getByText('다음'));
+  expect(document.body.textContent).toContain('성인 1명, 청소년 1명');
+  await click(screen.getByText('예약하기'));
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(query()).toMatchObject({ adults: '1', teens: '1', children: '0' });
 });
 
 test('출처, 창, state, 값 가운데 하나라도 다르면 결제 완료로 보지 않는다', async () => {
@@ -302,7 +319,7 @@ test('목록, 숙소, 요금 어디서 실패해도 다시 시도할 수 있고 
   expect(screen.getByText('객실 요금을 불러오지 못했어요')).toBeTruthy();
   expect(document.body.textContent).not.toMatch(/박 총/);
   await click(screen.getByText('다시 시도'));
-  expect(source.stay.mock.calls).toEqual([['p1', '2027-01-12', '2027-01-13'], ['p1', '2027-01-12', '2027-01-13']]);
+  expect(source.stay.mock.calls).toEqual(Array(2).fill(['p1', '2027-01-12', '2027-01-13', { adults: 2, teens: 0, children: 0 }]));
   expect(screen.getByText('1박 총 140,000원')).toBeTruthy();
 });
 

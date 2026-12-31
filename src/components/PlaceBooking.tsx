@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { koreanToday, nightsBetween, shortDate, won } from './format';
 import { Picture } from './Picture';
+import { DEFAULT_PEOPLE, PeoplePicker, type People } from './PeoplePicker';
 import { ConfirmStep, PaidStep, PayingStep, type Checkout, type CheckoutWindow, type Choice } from './PlaceCheckout';
 import { PlaceList, PlaceText, type Place, type PlaceDetail } from './PlaceList';
 import { RoomList, totalOf, type Stay } from './RoomList';
@@ -12,7 +13,7 @@ import { useLoad } from './useLoad';
 export interface PlaceSource {
   places: () => Promise<Place[]>;
   place: (id: string) => Promise<PlaceDetail>;
-  stay: (id: string, checkIn: string, checkOut: string) => Promise<Stay>;
+  stay: (id: string, checkIn: string, checkOut: string, people: People) => Promise<Stay>;
 }
 
 /** 서버가 그 날짜로는 조회할 수 없다고 답했다. 다시 시도해도 같으므로 날짜를 바꾸게 한다 */
@@ -20,7 +21,8 @@ export class StayRejected extends Error {}
 
 const NO_DATES: StayDates = { checkIn: null, checkOut: null };
 
-const sameChoice = (a: Choice, b: Choice) => a.place.id === b.place.id && a.room.id === b.room.id && a.stay.checkIn === b.stay.checkIn && a.stay.checkOut === b.stay.checkOut;
+const samePeople = (a: People, b: People) => a.adults === b.adults && a.teens === b.teens && a.children === b.children;
+const sameChoice = (a: Choice, b: Choice) => a.place.id === b.place.id && a.room.id === b.room.id && a.stay.checkIn === b.stay.checkIn && a.stay.checkOut === b.stay.checkOut && samePeople(a.people, b.people);
 
 /** 캠핏 창을 연 시도 하나 */
 interface Attempt {
@@ -42,6 +44,7 @@ interface Props {
 export function PlaceBooking({ source, checkout, onLayout }: Props) {
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [dates, setDates] = useState(NO_DATES);
+  const [people, setPeople] = useState(DEFAULT_PEOPLE);
   const [editingDates, setEditingDates] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -59,7 +62,7 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
   const current = placeId ?? (only ? list.data[0]!.id : null);
   const detail = useLoad(current, () => source.place(current!));
   const { checkIn, checkOut } = dates;
-  const stay = useLoad(current && checkIn && checkOut ? `${current} ${checkIn} ${checkOut}` : null, () => source.stay(current!, checkIn!, checkOut!));
+  const stay = useLoad(current && checkIn && checkOut ? `${current} ${checkIn} ${checkOut} ${Object.values(people)}` : null, () => source.stay(current!, checkIn!, checkOut!, people));
 
   const stayData = stay.status === 'ready' ? stay.data : null;
   const room = detail.status === 'ready' ? detail.data.rooms.find(({ id }) => id === roomId) : undefined;
@@ -101,7 +104,15 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
       return;
     }
     const opened = checkout.open(
-      { campId: choice.place.id, zoneId: choice.room.id, checkIn: choice.stay.checkIn, checkOut: choice.stay.checkOut },
+      {
+        campId: choice.place.id,
+        zoneId: choice.room.id,
+        checkIn: choice.stay.checkIn,
+        checkOut: choice.stay.checkOut,
+        adults: String(choice.people.adults),
+        teens: String(choice.people.teens),
+        children: String(choice.people.children),
+      },
       {
         paid: (paid) => {
           focusNext.current = 'title';
@@ -126,6 +137,7 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
     setAttempt(null);
     setPlaceId(null);
     setDates(NO_DATES);
+    setPeople(DEFAULT_PEOPLE);
     setEditingDates(false);
     setRoomId(null);
     setConfirming(false);
@@ -177,7 +189,7 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
   }
 
   if (screen === 'confirm' && detail.status === 'ready' && stayData && room && total !== null) {
-    const choice = { place: detail.data.place, room, stay: stayData, total };
+    const choice = { place: detail.data.place, room, stay: stayData, people, total };
     return (
       <div className="cf-flow">
         {header('예약 확인', { label: '객실 선택', go: () => goConfirm(false) })}
@@ -210,7 +222,7 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
             캠핏에서 자세히 보기
           </a>
         </div>
-        <section aria-label="날짜">
+        <section aria-label="날짜와 인원">
           {checkIn && checkOut && !editingDates ? (
             <div className="cf-card cf-dates">
               <span>
@@ -231,14 +243,16 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
               <StayCalendar {...dates} today={koreanToday()} autoFocus={editingDates && checkOut !== null} onChange={changeDates} />
             </>
           )}
+          <h3>인원</h3>
+          <PeoplePicker people={people} onChange={setPeople} />
         </section>
       </div>
 
       <section className="cf-flow__part" aria-label="객실 선택">
         <h3>객실</h3>
         {stay.status === 'idle' && <p className="cf-sub">날짜를 고르면 예약할 수 있는 객실과 총액이 보여요</p>}
-        {stayData && !soldOut && <p className="cf-sub">총액은 기준 인원 요금이에요</p>}
-        {soldOut && <StateMessage text="이 날짜에는 예약할 수 있는 객실이 없어요. 날짜를 바꿔 보세요" />}
+        {stayData && !soldOut && <p className="cf-sub">총액은 고른 인원의 요금이에요</p>}
+        {soldOut && <StateMessage text="이 날짜와 인원으로 예약할 수 있는 객실이 없어요. 날짜나 인원을 바꿔 보세요" />}
         {rejected && <StateMessage text="이 날짜로는 조회할 수 없어요. 날짜를 바꿔 보세요" />}
         {stay.status === 'failed' && !rejected && <StateMessage text="객실 요금을 불러오지 못했어요" actionLabel="다시 시도" onAction={stay.retry} />}
         <RoomList

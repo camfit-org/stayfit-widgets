@@ -157,7 +157,7 @@ export function App() {
     return {
       places: () => withSession(loadPlaces),
       place: (id) => withSession((session) => loadPlace(session, id)),
-      stay: (id, checkIn, checkOut) => withSession((session) => loadStay(session, id, checkIn, checkOut)),
+      stay: (id, checkIn, checkOut, people) => withSession((session) => loadStay(session, id, checkIn, checkOut, people)),
     };
   }, []);
 

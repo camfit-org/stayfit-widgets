@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { shortDate, won } from './format';
+import { peopleLabel, type People } from './PeoplePicker';
 import { Picture } from './Picture';
 import type { Place } from './PlaceList';
 import type { PlaceRoom, Stay } from './RoomList';
@@ -9,6 +10,9 @@ export interface CheckoutRequest extends Record<string, string> {
   zoneId: string;
   checkIn: string;
   checkOut: string;
+  adults: string;
+  teens: string;
+  children: string;
 }
 export interface CheckoutEvents {
   /** 결제를 마쳤다. price 는 실제 결제 금액, link 는 그 예약의 주소 */
@@ -34,16 +38,17 @@ export interface Choice {
   place: Place;
   room: PlaceRoom;
   stay: Stay;
+  people: People;
   total: number;
 }
 
-function Summary({ choice: { place, room, stay }, people, priceLabel, price, note }: { choice: Choice; people?: boolean; priceLabel: string; price: number; note?: string }) {
+function Summary({ choice: { place, room, stay, people }, priceLabel, price, note }: { choice: Choice; priceLabel: string; price: number; note?: string }) {
   const rows: [string, string][] = [
     ['입실', [shortDate(stay.checkIn), room.checkIn].filter(Boolean).join(' ')],
     ['퇴실', [shortDate(stay.checkOut), room.checkOut].filter(Boolean).join(' ')],
     ['숙박', `${stay.nights}박`],
+    ['인원', peopleLabel(people)],
   ];
-  if (people) rows.push(['인원', `기준 ${room.people.base}명`]);
   return (
     <div className="cf-card">
       <div className="cf-summary__head">
@@ -89,7 +94,7 @@ interface ConfirmProps {
 export function ConfirmStep({ choice, unsure, blocked, bookingsLink, onPay }: ConfirmProps) {
   return (
     <div className="cf-summary">
-      <Summary choice={choice} people priceLabel="총액" price={choice.total} note="기준 인원 요금이에요. 최종 금액은 캠핏 창에서 고르는 인원과 쿠폰에 따라 달라질 수 있어요" />
+      <Summary choice={choice} priceLabel="총액" price={choice.total} note="최종 금액은 캠핏 창에서 고르는 옵션과 쿠폰에 따라 달라질 수 있어요" />
       {unsure && (
         <Notice>
           <p>앞서 연 캠핏 창에서 이미 결제했을 수 있어요. 다시 예약하기 전에 예약 내역을 확인해 주세요</p>
@@ -127,7 +132,7 @@ export function PayingStep({ choice, closed, bookingsLink, onRetry }: { choice: 
           <p>캠핏 창에서 로그인과 결제를 진행해 주세요. 결제를 마치면 이 화면이 바뀌어요</p>
         </Notice>
       )}
-      <Summary choice={choice} people priceLabel="총액" price={choice.total} note="기준 인원 요금이에요" />
+      <Summary choice={choice} priceLabel="총액" price={choice.total} />
     </div>
   );
 }

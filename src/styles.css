@@ -124,6 +124,13 @@ button.cf-card { width: 100%; color: inherit; font: inherit; text-align: left; c
 .cf-hint { padding-bottom: 8px; font-weight: 600; }
 .cf-dates { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .cf-dates > span { display: grid; }
+.cf-stay section h3 { margin: 24px 0 12px; }
+.cf-people { display: grid; gap: 4px; }
+.cf-people > div { display: grid; grid-template-columns: 1fr 44px 32px 44px; align-items: center; text-align: center; }
+.cf-people > div > span { text-align: left; }
+.cf-people strong { font-variant-numeric: tabular-nums; }
+.cf-people button { width: 44px; height: 44px; border: 1px solid var(--cf-border); border-radius: var(--cf-radius-inner); background: none; color: inherit; font: inherit; font-size: 20px; cursor: pointer; }
+.cf-people button:disabled { opacity: .4; cursor: default; }
 
 .cf-calendar__nav { display: flex; align-items: center; justify-content: space-between; }
 .cf-calendar__nav button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: 20px; cursor: pointer; }

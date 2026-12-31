@@ -1,4 +1,4 @@
-import { StayRejected, type Banner, type Booking, type Coupon, type Exhibition, type Place, type PlaceDetail, type Stay } from '../components';
+import { StayRejected, type Banner, type Booking, type Coupon, type Exhibition, type People, type Place, type PlaceDetail, type Stay } from '../components';
 
 /*
  * 캠핏 주소는 빌드할 때 박는다. 파트너 페이지에서 받으면 안 된다.
@@ -35,5 +35,5 @@ export const load = <K extends keyof Responses>(widget: K, session: string, user
 
 export const loadPlaces = async (session: string): Promise<Place[]> => (await get<{ places: Place[] }>('places', session)).places;
 export const loadPlace = (session: string, campId: string): Promise<PlaceDetail> => get(`places/${encodeURIComponent(campId)}`, session);
-export const loadStay = (session: string, campId: string, checkIn: string, checkOut: string): Promise<Stay> =>
-  get(`places/${encodeURIComponent(campId)}/stay?${new URLSearchParams({ checkIn, checkOut })}`, session);
+export const loadStay = (session: string, campId: string, checkIn: string, checkOut: string, { adults, teens, children }: People): Promise<Stay> =>
+  get(`places/${encodeURIComponent(campId)}/stay?${new URLSearchParams({ checkIn, checkOut, adults: String(adults), teens: String(teens), children: String(children) })}`, session);
