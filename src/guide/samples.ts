@@ -1,8 +1,9 @@
-import type { Banner, Booking, Coupon, Exhibition } from '../components';
+import type { Banner, Booking, Coupon, Exhibition, Place, PlaceDetail, PlaceRoom, Stay } from '../components';
+import { addDays, nightsBetween, weekdayOf } from '../components/format';
 
 /*
  * 데모와 가이드에 쓰는 값. 2026-12-31 에 캠핏에서 옮겨 적었고 저절로 바뀌지 않는다.
- * 배너와 기획전은 캠핏에 등록된 그대로다. 예약의 숙소 이름, 객실, 요금은 지어낸 것이다. 사진은 캠핏에 등록된 것을 쓴다.
+ * 배너와 기획전은 캠핏에 등록된 그대로다. 숙소 예약과 예약 내역의 숙소 이름, 소개, 객실, 요금은 지어낸 것이다. 사진은 캠핏에 등록된 것을 쓴다.
  * 쿠폰은 할인액과 조건만 실제 값이고 이름은 새로 지었다
  */
 const S3 = 'https://campingagains3.s3.ap-northeast-2.amazonaws.com';
@@ -31,3 +32,50 @@ export const coupons: Coupon[] = [
   { id: 'c2', name: '숙박 할인 쿠폰', discount: { kind: 'price', value: 10000 }, minPrice: 30000, expiresOn: '2027-01-31' },
   { id: 'c3', name: '숙박 5% 할인 쿠폰', discount: { kind: 'percent', value: 5, max: null }, minPrice: 30000, expiresOn: '2027-12-31' },
 ];
+
+/** 가짜 캠핏 창에서 빼 주는 금액. 총액과 실제 결제 금액이 다를 수 있음을 보인다 */
+export const SAMPLE_COUPON = 10000;
+
+interface SampleRoom extends PlaceRoom {
+  /** 평일 1박 요금. 금요일과 토요일 밤은 weekend */
+  weekday: number;
+  weekend: number;
+  /** 늘 예약할 수 없는 객실 */
+  full?: boolean;
+}
+const room = (id: string, name: string, image: string, base: number, max: number, weekday: number, weekend: number, full = false): SampleRoom => ({
+  id, name, imageUrl: `${S3}/${image}`, people: { base, max }, checkIn: '15:00', checkOut: '11:00', priceFrom: weekday, weekday, weekend, full,
+});
+const place = (id: string, name: string, region: string, brief: string, image: string, rooms: SampleRoom[]) => ({
+  place: { id, name, region, brief, imageUrl: `${S3}/${image}`, priceFrom: Math.min(...rooms.map((r) => r.weekday)), link: 'https://camfit.co.kr' },
+  rooms,
+});
+const PLACES: { place: Place; rooms: SampleRoom[] }[] = [
+  place('p1', '별무리고개 글램핑', '강원 홍천군', '언덕 위 글램핑 동에서 밤하늘을 볼 수 있어요', '20260612_174459_516ad019fd.jpg', [
+    room('p1-1', '숲속동 3호', '20260612_174545_2ab30d342d.jpg', 2, 4, 140000, 170000),
+    room('p1-2', '별빛동 1호', '20260612_174459_516ad019fd.jpg', 2, 4, 150000, 190000, true),
+    room('p1-3', '언덕동 2호', '20260612_174541_866e7f85a6.jpg', 4, 6, 180000, 230000),
+  ]),
+  place('p2', '느린솔숲 캠핑장&카라반', '충북 단양군', '소나무 그늘 아래에서 천천히 쉬어 가는 곳이에요', '_b86fc4101d.jpg', [
+    room('p2-1', '카라반 2호', '20260612_174541_866e7f85a6.jpg', 2, 4, 120000, 170000),
+    room('p2-2', '솔숲 텐트동', '20260612_174545_2ab30d342d.jpg', 2, 2, 90000, 120000, true),
+  ]),
+  place('p3', '여울목언덕 스테이', '경기 가평군', '볕이 잘 드는 독채에서 하루를 보내요', '4_2_1cc8716e56.jpg', [
+    room('p3-1', '독채 온돌방', '4_2_1cc8716e56.jpg', 4, 8, 210000, 270000),
+  ]),
+];
+export const places: Place[] = PLACES.map((p) => p.place);
+export const placeDetail = (id: string): PlaceDetail | null => {
+  const found = PLACES.find((p) => p.place.id === id);
+  if (!found) return null;
+  return { place: found.place, rooms: found.rooms.map(({ weekday, weekend, full, ...shown }) => shown) };
+};
+/** 하룻밤씩 요금을 더한다. 없는 숙소면 null */
+export const stayOf = (id: string, checkIn: string, checkOut: string): Stay | null => {
+  const found = PLACES.find((p) => p.place.id === id);
+  if (!found) return null;
+  const nights = nightsBetween(checkIn, checkOut);
+  const total = (r: SampleRoom) =>
+    Array.from({ length: nights }, (_, i) => (weekdayOf(addDays(checkIn, i)) >= 5 ? r.weekend : r.weekday)).reduce((sum, price) => sum + price, 0);
+  return { checkIn, checkOut, nights, rooms: found.rooms.map((r) => ({ id: r.id, available: !r.full, totalPrice: r.full ? null : total(r) })) };
+};

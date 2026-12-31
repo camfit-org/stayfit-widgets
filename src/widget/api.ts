@@ -1,4 +1,4 @@
-import type { Banner, Booking, Coupon, Exhibition } from '../components';
+import { StayRejected, type Banner, type Booking, type Coupon, type Exhibition, type Place, type PlaceDetail, type Stay } from '../components';
 
 /*
  * 캠핏 주소는 빌드할 때 박는다. 파트너 페이지에서 받으면 안 된다.
@@ -18,14 +18,22 @@ interface Responses {
   coupons: { coupons: Coupon[] };
 }
 
-export async function load<K extends keyof Responses>(widget: K, session: string, userToken?: string): Promise<Responses[K]> {
-  const res = await fetch(`${API_BASE}/partner/widget/v1/${widget}`, {
+async function get<T>(path: string, session: string, userToken?: string): Promise<T> {
+  const res = await fetch(`${API_BASE}/partner/widget/v1/${path}`, {
     headers: { 'X-Camfit-Widget-Session': session, ...(userToken && { 'X-Camfit-Widget-User': userToken }) },
   });
   if (res.status === 401) {
     const { code } = (await res.json().catch(() => ({}))) as { code?: string };
     throw code === 'WIDGET_LOGIN_REQUIRED' ? new LoginRequired() : new SessionExpired();
   }
+  if (res.status === 400) throw new StayRejected();
   if (!res.ok) throw new Error(`위젯 데이터를 읽지 못했습니다(${res.status})`);
-  return (await res.json()) as Responses[K];
+  return (await res.json()) as T;
 }
+
+export const load = <K extends keyof Responses>(widget: K, session: string, userToken?: string): Promise<Responses[K]> => get(widget, session, userToken);
+
+export const loadPlaces = async (session: string): Promise<Place[]> => (await get<{ places: Place[] }>('places', session)).places;
+export const loadPlace = (session: string, campId: string): Promise<PlaceDetail> => get(`places/${encodeURIComponent(campId)}`, session);
+export const loadStay = (session: string, campId: string, checkIn: string, checkOut: string): Promise<Stay> =>
+  get(`places/${encodeURIComponent(campId)}/stay?${new URLSearchParams({ checkIn, checkOut })}`, session);

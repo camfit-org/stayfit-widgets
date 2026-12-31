@@ -6,6 +6,7 @@ import { BannerCarousel, BookingList, CouponList, ExhibitionList, LoginPrompt, S
 import type { WidgetType } from '../protocol';
 import { LOGIN_TEXT } from '../widget/text';
 import { banners, bookings, coupons, exhibitions } from './samples';
+import { SamplePlaces } from './SamplePlaces';
 
 /*
  * 파트너용 가이드. 미리보기는 실제 컴포넌트를 그대로 그린다. 디자인을 고치면 가이드도 같이 바뀐다.
@@ -50,6 +51,28 @@ const GUIDES: Guide[] = [
       ['배치', '너비 640px 이상이면 세 칸, 그보다 좁으면 옆으로 밀어 보기'],
       ['누르면', '캠핏 기획전 페이지를 새 창으로 엶'],
       ['공개 기간', '기간이 끝난 기획전은 저절로 빠짐'],
+    ],
+  },
+  {
+    type: 'places',
+    name: '숙소 예약',
+    summary: '아직 준비 중이라 파트너 사이트에서는 쓸 수 없고 미리보기만 볼 수 있습니다. 고객이 숙소, 날짜, 객실을 고르면 캠핏 창에서 로그인하고 결제합니다. 파트너 페이지는 그대로 있고, 결제를 마치면 위젯이 결제 완료 화면으로 바뀝니다. 미리보기를 눌러 끝까지 넘겨 볼 수 있으며 실제로 결제되지는 않습니다.',
+    states: [
+      ['기본', <SamplePlaces key="all" />],
+      ['숙소가 한 곳일 때', <SamplePlaces key="one" count={1} />],
+      ['숙소가 없을 때', <SamplePlaces key="none" count={0} />],
+      ['불러오기 실패', failed],
+    ],
+    facts: [
+      ['로그인', '예약하기를 누르면 열리는 캠핏 창에서 함. 결제를 마치면 같은 페이지의 예약 내역과 쿠폰도 로그인됨'],
+      ['나오는 내용', '파트너와 연결된 숙소와 객실'],
+      ['순서', '숙소 선택, 날짜와 객실 선택, 예약 확인, 캠핏 창에서 결제, 결제 완료. 숙소가 한 곳이면 날짜와 객실 선택부터 시작'],
+      ['날짜', '한국 날짜로 오늘부터 고를 수 있음'],
+      ['요금', '날짜를 고르기 전에는 최저가, 고른 뒤에는 그 기간의 총액. 총액은 기준 인원 요금이며, 캠핏 창에서 고르는 인원과 쿠폰에 따라 달라질 수 있음'],
+      ['예약할 수 없는 객실', '예약 불가로 표시되고 고를 수 없음'],
+      ['결제 창을 닫았을 때', '고른 내용은 그대로 남음. 결제했는지 알 수 없으므로 예약 내역을 먼저 확인하라고 안내함'],
+      ['팝업이 막혔을 때', '팝업을 허용하라는 안내와 창을 다시 여는 버튼이 보임'],
+      ['배치', '너비 640px 이상이면 숙소 정보와 달력이 나란히, 그보다 좁으면 위아래로'],
     ],
   },
   {
@@ -137,7 +160,7 @@ function Choices({ label, items, value, onChange }: { label: string; items: stri
 }
 
 const Facts = ({ rows }: { rows: [string, string][] }) => (
-  <table>
+  <table className="g-facts">
     <tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody>
   </table>
 );
@@ -174,7 +197,7 @@ createRoot(document.getElementById('root')!).render(
     </nav>
     <main>
       <h1>캠핏 위젯 가이드 <span className="g-badge">Type3</span></h1>
-      <p>파트너 사이트에 캠핏의 배너, 기획전, 예약 내역, 쿠폰을 넣는 방법입니다. 미리보기의 배너와 기획전은 캠핏에 실제로 등록된 것입니다. 예약 내역과 쿠폰은 예시이며, 예약의 숙소는 실제로 없는 곳입니다.</p>
+      <p>파트너 사이트에 캠핏의 배너, 기획전, 숙소 예약, 예약 내역, 쿠폰을 넣는 방법입니다. 미리보기의 배너와 기획전은 캠핏에 실제로 등록된 것입니다. 숙소 예약, 예약 내역, 쿠폰은 예시이며, 여기 나오는 숙소는 실제로 없는 곳입니다.</p>
 
       <section id="start">
         <h2>시작하기</h2>

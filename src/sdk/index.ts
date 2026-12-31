@@ -9,7 +9,7 @@ export interface InitOptions {
   apiBase?: string;
 }
 
-const TITLES: Record<WidgetType, string> = { exhibitions: '캠핏 기획전', banners: '캠핏 배너', bookings: '캠핏 예약 내역', coupons: '캠핏 쿠폰' };
+const TITLES: Record<WidgetType, string> = { exhibitions: '캠핏 기획전', banners: '캠핏 배너', places: '캠핏 숙소 예약', bookings: '캠핏 예약 내역', coupons: '캠핏 쿠폰' };
 const DEFAULT_WIDGET_ORIGIN = import.meta.env.VITE_WIDGET_ORIGIN ?? '';
 const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE ?? '';
 const MAX_HEIGHT = 4000;

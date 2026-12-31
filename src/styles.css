@@ -96,3 +96,67 @@ body { margin: 0; }
 .cf-login p { flex: 1 1 180px; }
 .cf-button { min-height: 44px; padding: 0 20px; border: 1px solid var(--cf-accent); border-radius: var(--cf-radius-inner); background: var(--cf-accent); color: var(--cf-on-accent); font: inherit; font-weight: 600; cursor: pointer; }
 .cf-button--line { border-color: currentColor; background: transparent; color: var(--cf-text); }
+.cf-button:disabled { opacity: 0.4; cursor: default; }
+
+/* 숙소 예약 — 숙소 고르기, 날짜와 객실, 예약 확인, 결제 */
+.cf-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cf-gap); }
+.cf-flow__part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.cf-root :is(h2, h3) { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
+.cf-root h3 { font-size: 16px; }
+.cf-root h2:focus { outline: none; }
+.cf-root input:focus-visible { outline: 2px solid var(--cf-accent); outline-offset: 2px; }
+.cf-link { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--cf-text-sub); font: inherit; font-size: 14px; cursor: pointer; }
+.cf-root a.cf-link { text-decoration: underline; text-underline-offset: 3px; }
+.cf-price { font-size: 16px; font-weight: 600; }
+
+.cf-place { display: grid; align-content: start; gap: 12px; }
+.cf-place .cf-media { aspect-ratio: 2 / 1; }
+.cf-card .cf-media { border-radius: var(--cf-radius-inner); }
+.cf-place__text { display: grid; justify-items: start; }
+.cf-place__text :is(strong, .cf-price) { font-size: 16px; }
+.cf-place__text .cf-price { margin-top: 6px; }
+button.cf-card { width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+
+.cf-stay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+@container (min-width: 640px) {
+  .cf-stay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cf-hint { padding-bottom: 8px; font-weight: 600; }
+.cf-dates { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.cf-dates > span { display: grid; }
+
+.cf-calendar__nav { display: flex; align-items: center; justify-content: space-between; }
+.cf-calendar__nav button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: 20px; cursor: pointer; }
+.cf-calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.cf-calendar :is(th, td) { padding: 1px 0; text-align: center; }
+.cf-calendar th { color: var(--cf-text-sub); font-size: 14px; font-weight: 500; }
+.cf-day { width: 100%; height: 44px; padding: 0; border: 0; border-radius: var(--cf-radius-inner); background: none; color: inherit; font: inherit; cursor: pointer; }
+.cf-day[aria-current] { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.cf-day--inside { border-radius: 0; background: var(--cf-fill); }
+.cf-day--edge { background: var(--cf-accent); color: var(--cf-on-accent); font-weight: 600; }
+:is(.cf-day, .cf-calendar__nav button):disabled { opacity: 0.4; cursor: default; }
+
+.cf-room { position: relative; display: grid; grid-template-columns: 80px minmax(0, 1fr); align-content: start; gap: 12px; }
+.cf-room .cf-media, .cf-summary .cf-media { width: 80px; height: 80px; }
+.cf-room__body { display: grid; align-content: start; }
+.cf-room__body strong { font-size: 16px; font-weight: 600; }
+.cf-room .cf-price { margin-top: 6px; }
+.cf-room__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 6px; }
+.cf-room__foot .cf-price { margin-top: 0; }
+.cf-room--open { cursor: pointer; }
+.cf-room input { position: absolute; top: 16px; right: 16px; width: 20px; height: 20px; margin: 0; accent-color: var(--cf-accent); }
+label.cf-room strong { padding-right: 32px; }
+.cf-room:has(input:checked) { border-color: var(--cf-accent); box-shadow: inset 0 0 0 1px var(--cf-accent); }
+.cf-room--full :is(strong, .cf-sub) { color: var(--cf-text-sub); }
+.cf-room--full :is(.cf-media, input) { opacity: 0.5; }
+
+.cf-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cf-gap); max-width: 560px; }
+.cf-summary__head { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 12px; }
+.cf-summary dl { display: grid; gap: 8px; margin: 16px 0 8px; padding-top: 16px; border-top: 1px solid var(--cf-line); }
+.cf-summary dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.cf-summary dt { color: var(--cf-text-sub); }
+.cf-summary dd { margin: 0; text-align: right; }
+.cf-summary__total { padding-top: 8px; border-top: 1px solid var(--cf-line); }
+.cf-summary__total dd { font-size: 18px; font-weight: 700; }
+.cf-notice { display: grid; gap: 8px; padding: 16px; border-radius: var(--cf-radius); background: var(--cf-fill); }
+.cf-notice .cf-button { justify-self: start; }
