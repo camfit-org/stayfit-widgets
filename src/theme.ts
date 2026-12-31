@@ -13,9 +13,24 @@ export function textOn(hex: string): '#000000' | '#ffffff' {
   return 1.05 / (light + 0.05) >= (light + 0.05) / 0.05 ? '#ffffff' : '#000000';
 }
 
+/** 어두운 배경용 값. 캠핏 디자인 시스템의 회색, 초록, 주황 단계에서 골랐다 */
+const DARK: Record<string, string> = {
+  '--cf-accent': '#ffffff',
+  '--cf-on-accent': '#0a0a0a',
+  '--cf-text': '#f5f6f8',
+  '--cf-text-sub': '#b6b9bb',
+  '--cf-line': '#44484d',
+  '--cf-fill': '#35383b',
+  '--cf-surface': '#282b2d',
+  '--cf-point': '#34e59b',
+  '--cf-point-fill': '#0d3d29',
+  '--cf-warn': '#ffa75e',
+  '--cf-warn-fill': '#4a2a10',
+};
+
 /** 파트너가 준 값 가운데 모양이 맞는 것만 CSS 변수로 바꾼다. 틀린 값은 버리고 기본값을 쓴다 */
 export function themeVars(theme: WidgetTheme = {}): Record<string, string> {
-  const vars: Record<string, string> = {};
+  const vars: Record<string, string> = theme.dark === true ? { ...DARK } : {};
   if (typeof theme.accent === 'string' && HEX.test(theme.accent)) {
     vars['--cf-accent'] = theme.accent;
     vars['--cf-on-accent'] = textOn(theme.accent);

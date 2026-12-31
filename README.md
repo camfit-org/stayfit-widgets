@@ -6,6 +6,7 @@
 |---|---|
 | `src/sdk` | 파트너 페이지에 넣는 스크립트 |
 | `src/widget` | 캠핏 주소의 iframe 안에서 열리는 화면 |
+| `src/guide` | 컴포넌트별 가이드. 빌드하면 `/guide`에서 열린다 |
 | `src/components` | 기획전, 배너, 예약 내역, 쿠폰 컴포넌트 |
 | `packages/partner` | 파트너 서버용 모듈(npm `camfit-partner`) |
 

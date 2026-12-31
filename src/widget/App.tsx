@@ -4,6 +4,7 @@ import { isToWidget, type FromWidget, type ToWidget } from '../protocol';
 import { themeVars } from '../theme';
 import { LoginRequired, SessionExpired, load } from './api';
 import { openLogin, saveToken, savedToken } from './login';
+import { LOGIN_TEXT } from './text';
 
 type Start = Extract<ToWidget, { kind: 'start' }>;
 type View =
@@ -15,7 +16,6 @@ type View =
   | { kind: 'coupons'; items: Coupon[] }
   | { kind: 'login'; popupBlocked?: boolean };
 
-const LOGIN_TEXT = { bookings: '로그인하면 예약 내역을 볼 수 있어요', coupons: '로그인하면 쿠폰을 볼 수 있어요' } as const;
 const forUser = (widget: Start['widget']): widget is keyof typeof LOGIN_TEXT => widget in LOGIN_TEXT;
 
 async function read({ widget, clientId, session }: Start): Promise<View> {

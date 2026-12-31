@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
-import { banners, bookings, coupons, exhibitions } from './samples';
+import { banners, bookings, coupons, exhibitions } from '../src/guide/samples';
 
 /** 가짜 캠핏 API. 경로, 헤더, 거절 규칙을 실제 API 와 같게 맞춘다 */
 const KEY = 'pk_demo_demo_demo_demo_demo';
-const PARTNER_ORIGIN = 'http://127.0.0.1:5190';
+/** 데모 페이지와, 이 PC 에서 띄운 파트너 사이트(4000번) */
+const PARTNER_ORIGINS = ['http://127.0.0.1:5190', 'http://localhost:4000', 'http://localhost:4010'];
 const SESSION = 'cfw_demo';
 const USER = 'cfwu_demo';
 /** 캠핏 로그인 창을 대신한다. 실제 창은 camfit-front src/pages/PartnerWidgetLogin */
@@ -30,7 +31,7 @@ export const mockApi = (): Plugin => ({
       if (req.method === 'OPTIONS') return send(200, {});
       if (path === '/partner/web/v1/widget/session') {
         if (req.headers['x-camfit-key'] !== KEY) return send(401, { code: 'UNAUTHORIZED' });
-        if (req.headers.origin !== PARTNER_ORIGIN) return send(403, { code: 'ORIGIN_NOT_ALLOWED' });
+        if (!PARTNER_ORIGINS.includes(req.headers.origin ?? '')) return send(403, { code: 'ORIGIN_NOT_ALLOWED' });
         return send(200, { clientId: 'demo', session: SESSION, expiresAt: new Date(Date.now() + 600_000).toISOString() });
       }
       if (req.headers['x-camfit-widget-session'] !== SESSION) return send(401, { code: 'WIDGET_SESSION_INVALID' });

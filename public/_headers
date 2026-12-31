@@ -1,0 +1,11 @@
+/*
+  X-Robots-Tag: noindex
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 파트너 사이트가 부르는 주소라 이름을 바꿀 수 없다. 고친 것이 곧 퍼지게 짧게 둔다
+/camfit-widgets.js
+  Cache-Control: public, max-age=300

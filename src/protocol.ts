@@ -3,7 +3,7 @@
 export const WIDGET_TYPES = ['exhibitions', 'banners', 'bookings', 'coupons'] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
-/** 파트너가 바꿀 수 있는 모양은 이 셋뿐이다 */
+/** 파트너가 바꿀 수 있는 모양은 이 넷뿐이다 */
 export interface WidgetTheme {
   /** 강조색. #RRGGBB */
   accent?: string;
@@ -11,6 +11,8 @@ export interface WidgetTheme {
   radius?: number;
   /** 글꼴 이름. 손님 기기에 있는 글꼴만 적용된다 */
   font?: string;
+  /** 어두운 배경 위에 놓을 때 true */
+  dark?: boolean;
 }
 
 /** iframe → SDK */

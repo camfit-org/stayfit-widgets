@@ -1,6 +1,6 @@
-import type { Banner, Booking, Coupon, Exhibition } from '../src/components';
+import type { Banner, Booking, Coupon, Exhibition } from '../components';
 
-/** 데모용 가짜 값. 실제 숙소, 예약, 쿠폰이 아니다 */
+/** 데모와 가이드에 쓰는 가짜 값. 실제 숙소, 예약, 쿠폰이 아니다 */
 const picture = (a: string, b: string, w = 800, h = 600) =>
   `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="${a}"/><circle cx="${w * 0.74}" cy="${h * 0.3}" r="${h * 0.1}" fill="#fff" opacity=".85"/><path d="M0 ${h * 0.72} L${w * 0.28} ${h * 0.4} L${w * 0.5} ${h * 0.66} L${w * 0.72} ${h * 0.46} L${w} ${h * 0.74} V${h} H0Z" fill="${b}"/></svg>`,

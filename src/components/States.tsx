@@ -24,7 +24,7 @@ export function Skeleton() {
 /** 예약 내역과 쿠폰은 손님이 캠핏에 로그인해야 보인다 */
 export function LoginPrompt({ text, onLogin }: { text: string; onLogin: () => void }) {
   return (
-    <div className="cf-state">
+    <div className="cf-login">
       <p>{text}</p>
       <button type="button" className="cf-button" onClick={onLogin}>
         캠핏 로그인

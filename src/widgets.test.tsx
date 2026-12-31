@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { BannerCarousel, BookingList, CouponList } from './components';
-import { bookings, coupons } from '../demo/samples';
+import { bookings, coupons } from './guide/samples';
+import { daysUntil } from './components/format';
 import { init } from './sdk';
 import { textOn, themeVars } from './theme';
 import { App } from './widget/App';
@@ -29,6 +30,8 @@ afterEach(() => {
 test('파트너가 준 모양은 맞는 값만 쓴다', () => {
   expect(themeVars({ accent: 'red;}body{display:none', radius: 99, font: 'x;}' })).toEqual({});
   expect(themeVars({ accent: '#2b3a55', radius: 0 })).toEqual({ '--cf-accent': '#2b3a55', '--cf-on-accent': '#ffffff', '--cf-radius': '0px' });
+  expect(themeVars({ dark: true, accent: '#2b3a55' })).toMatchObject({ '--cf-text': '#f5f6f8', '--cf-accent': '#2b3a55', '--cf-on-accent': '#ffffff' });
+  expect(themeVars({ dark: 'yes' as unknown as boolean })).toEqual({});
   expect(textOn('#01df82')).toBe('#000000');
 });
 
@@ -106,7 +109,9 @@ test('배너가 없으면 자리를 차지하지 않는다', () => {
 test('예약과 쿠폰의 날짜, 박수, 할인을 읽기 쉬운 말로 보인다', () => {
   render(<><BookingList bookings={bookings} /><CouponList coupons={coupons} /></>);
   expect(screen.getByText('1.15(금) – 1.17(일), 2박')).toBeTruthy();
-  expect(screen.getByText('10%').parentElement!.textContent).toContain('최대 30,000원, 2.28(일)까지');
+  expect(screen.getByText('10%').parentElement!.textContent).toMatch(/최대 30,000원.*2\.28\(일\)까지/);
+  expect(daysUntil('2027-01-01', Date.parse('2026-12-31T14:59:00Z'))).toBe(1);
+  expect(daysUntil('2027-01-01', Date.parse('2026-12-31T15:00:00Z'))).toBe(0);
 });
 
 test('로그인 창이 준 토큰으로만 예약을 읽고, 토큰을 파트너 페이지에 보내지 않는다', async () => {
