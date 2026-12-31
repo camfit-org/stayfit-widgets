@@ -166,15 +166,15 @@ function Section({ guide }: { guide: Guide }) {
 createRoot(document.getElementById('root')!).render(
   <div className="g-page">
     <nav aria-label="목차">
-      <strong>캠핏 위젯 가이드</strong>
+      <strong>캠핏 위젯 가이드 <span className="g-badge">Type3</span></strong>
       <a href="#start">시작하기</a>
       {GUIDES.map((g) => <a key={g.type} href={`#${g.type}`}>{g.name}</a>)}
       <a href="#theme">모양 바꾸기</a>
       <a href="#more">알아 둘 것</a>
     </nav>
     <main>
-      <h1>캠핏 위젯 가이드</h1>
-      <p>파트너 사이트에 캠핏의 배너, 기획전, 예약 내역, 쿠폰을 넣는 방법입니다. 미리보기의 사진과 내용은 모두 예시입니다.</p>
+      <h1>캠핏 위젯 가이드 <span className="g-badge">Type3</span></h1>
+      <p>파트너 사이트에 캠핏의 배너, 기획전, 예약 내역, 쿠폰을 넣는 방법입니다. 미리보기의 배너와 기획전은 캠핏에 실제로 등록된 것입니다. 예약 내역과 쿠폰은 실제 숙소와 요금으로 꾸민 예시이며, 고객의 정보가 아닙니다.</p>
 
       <section id="start">
         <h2>시작하기</h2>

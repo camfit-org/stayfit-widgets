@@ -1,12 +1,20 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { BannerCarousel, BookingList, CouponList } from './components';
-import { bookings, coupons } from './guide/samples';
 import { daysUntil } from './components/format';
 import { init } from './sdk';
 import { textOn, themeVars } from './theme';
 import { App } from './widget/App';
 import { saveToken } from './widget/login';
+import type { Booking, Coupon } from './components';
+
+const bookings: Booking[] = [
+  { id: 'r1', placeName: '예시 펜션', roomName: '바다동 201호', imageUrl: 'https://img.example/1.jpg', checkIn: '2027-01-15', checkOut: '2027-01-17', price: 320000, status: 'upcoming', link: 'https://camfit.co.kr' },
+];
+const coupons: Coupon[] = [
+  { id: 'c1', name: '첫 예약 쿠폰', discount: { kind: 'price', value: 10000 }, minPrice: 100000, expiresOn: '2027-01-31' },
+  { id: 'c2', name: '평일 숙박 쿠폰', discount: { kind: 'percent', value: 10, max: 30000 }, minPrice: 0, expiresOn: '2027-02-28' },
+];
 
 const ORIGIN = 'https://widget.example';
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
