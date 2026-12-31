@@ -36,8 +36,8 @@
       const query = new URLSearchParams(location.search);
       const camfit = init({
         key: query.get('key') ?? 'pk_demo_demo_demo_demo_demo',
-        widgetOrigin: 'http://localhost:5190',
-        apiBase: query.get('api') ?? 'http://localhost:5190',
+        widgetOrigin: `http://localhost:${location.port}`,
+        apiBase: query.get('api') ?? `http://localhost:${location.port}`,
         theme: { accent: '#2b3a55', radius: 8 },
       });
       camfit.mount('#banner', 'banners');

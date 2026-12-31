@@ -34,6 +34,10 @@ export function init(options: InitOptions) {
 
       const frame = document.createElement('iframe');
       frame.title = TITLES[widget];
+      // 위젯마다 다른 이름을 준다. 새로 고쳐도 같은 이름이라 하던 결제를 자기 위젯에서만 이어 간다
+      let n = 0;
+      while (document.querySelector(`iframe[name="camfit-${widget}-${n}"]`)) n += 1;
+      frame.name = `camfit-${widget}-${n}`;
       frame.src = `${widgetOrigin}/widget.html`;
       frame.style.cssText = 'display:block;width:100%;height:0;border:0;color-scheme:light';
 

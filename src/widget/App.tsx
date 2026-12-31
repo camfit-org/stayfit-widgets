@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BannerCarousel, BookingList, CouponList, ExhibitionList, LoginPrompt, PlaceBooking, Skeleton, StateMessage, type Banner, type Booking, type Checkout, type Coupon, type Exhibition, type PlaceSource } from '../components';
+import { BannerCarousel, BookingList, CouponList, ExhibitionList, LoginPrompt, LoginRequired, PlaceBooking, Skeleton, StateMessage, type Banner, type Booking, type Checkout, type Coupon, type Exhibition, type PlaceSource } from '../components';
 import { isToWidget, type FromWidget, type ToWidget } from '../protocol';
 import { themeVars } from '../theme';
-import { LoginRequired, SessionExpired, load, loadPlace, loadPlaces, loadStay } from './api';
-import { BOOKINGS_LINK, openCheckout } from './checkout';
+import { SessionExpired, load, loadPlace, loadPlaces, loadStay } from './api';
+import { PAYMENT_KEY, createCheckout } from './checkout';
 import { openLogin, saveToken, savedToken } from './login';
 import { LOGIN_TEXT } from './text';
 
@@ -13,18 +13,17 @@ type View =
   | { kind: 'error' }
   | { kind: 'exhibitions'; items: Exhibition[] }
   | { kind: 'banners'; items: Banner[] }
-  | { kind: 'places' }
+  | { kind: 'places'; checkout: Checkout }
   | { kind: 'bookings'; items: Booking[] }
   | { kind: 'coupons'; items: Coupon[] }
   | { kind: 'login'; popupBlocked?: boolean };
 
 const forUser = (widget: Start['widget']): widget is keyof typeof LOGIN_TEXT => widget in LOGIN_TEXT;
 
-async function read({ widget, clientId, session }: Start): Promise<View> {
+/** 숙소 예약은 여러 번 나눠 읽어 PlaceBooking 이 직접 부른다 */
+async function read({ widget, clientId, session }: Start & { widget: Exclude<Start['widget'], 'places'> }): Promise<View> {
   if (widget === 'exhibitions') return { kind: widget, items: (await load(widget, session)).exhibitions };
   if (widget === 'banners') return { kind: widget, items: (await load(widget, session)).banners };
-  // 숙소 예약은 여러 번 나눠 읽는다. PlaceBooking 이 직접 부른다
-  if (widget === 'places') return { kind: widget };
   const token = savedToken(clientId);
   if (!token) return { kind: 'login' };
   if (widget === 'bookings') return { kind: widget, items: (await load(widget, session, token)).bookings };
@@ -33,9 +32,13 @@ async function read({ widget, clientId, session }: Start): Promise<View> {
 
 // 받는 쪽 주소를 아직 모르는 때도 보낸다. 비밀값은 싣지 않는다
 const tell = (message: FromWidget) => window.parent.postMessage(message, '*');
+/** 결제사 화면이 다 보이는 높이. 그 화면으로 바뀐 동안에는 높이를 알릴 수 없다 */
+const PAY_HEIGHT = 720;
+const RENEW_WAIT_MS = 10_000;
 
 export function App() {
   const root = useRef<HTMLDivElement>(null);
+  const leaving = useRef(false);
   const [vars, setVars] = useState<Record<string, string>>({});
   const [view, setView] = useState<View>({ kind: 'loading' });
   const renewed = useRef(false);
@@ -44,13 +47,73 @@ export function App() {
   /** 새 세션을 기다리는 숙소 예약 호출. 세션이 끝나도 고르던 화면은 그대로 둔다 */
   const renewal = useRef<{ promise: Promise<void>; resolve: () => void; reject: (error: Error) => void } | null>(null);
 
+  // 화면 밖의 iframe 은 브라우저가 그리기를 미뤄 ResizeObserver 가 늦는다. 내용이 바뀌면 바로 높이를 알린다
+  const tellHeight = useCallback(() => {
+    if (root.current) tell({ source: 'camfit-widget', kind: 'height', height: leaving.current ? PAY_HEIGHT : root.current.offsetHeight });
+  }, []);
+
+  const { placeSource, openCheckout } = useMemo(() => {
+    const renew = (): Promise<void> => {
+      let waiting = renewal.current;
+      if (!waiting) {
+        let resolve = () => {};
+        let reject: (error: Error) => void = () => {};
+        const promise = new Promise<void>((ok, no) => {
+          resolve = ok;
+          reject = no;
+        });
+        const mine = { promise, resolve, reject };
+        waiting = mine;
+        renewal.current = mine;
+        // SDK 가 답하지 않으면 끝없이 기다리지 않는다
+        setTimeout(() => {
+          if (renewal.current !== mine) return;
+          renewal.current = null;
+          reject(new SessionExpired());
+        }, RENEW_WAIT_MS);
+        tell({ source: 'camfit-widget', kind: 'session-expired' });
+      }
+      return waiting.promise;
+    };
+    // 세션이 끝났으면 한 번만 새로 받아 같은 것을 다시 읽는다
+    const withSession = async <T,>(call: (session: string) => Promise<T>): Promise<T> => {
+      const session = started.current!.session;
+      try {
+        return await call(session);
+      } catch (error) {
+        if (!(error instanceof SessionExpired)) throw error;
+        if (started.current!.session === session) await renew();
+        return call(started.current!.session);
+      }
+    };
+    const placeSource: PlaceSource = {
+      places: () => withSession(loadPlaces),
+      place: (id) => withSession((session) => loadPlace(session, id)),
+      stay: (id, checkIn, checkOut, people) => withSession((session) => loadStay(session, id, checkIn, checkOut, people)),
+    };
+    let checkout: Checkout | null = null;
+    // 숙소 예약을 그릴 때 한 번만 만든다. 실패해도 다른 위젯에는 영향이 없다
+    const openCheckout = (): Checkout => (checkout ??= createCheckout({
+      start: () => started.current!,
+      withSession,
+      renew,
+      onLeave: (on) => {
+        leaving.current = on;
+        tellHeight();
+        if (on) root.current?.scrollIntoView?.({ block: 'start' });
+      },
+    }));
+    return { placeSource, openCheckout };
+  }, [tellHeight]);
+
   const run = useCallback(async (start: Start) => {
     started.current = start;
     renewal.current?.resolve();
     renewal.current = null;
     setVars(themeVars(start.theme));
     try {
-      setView(await read(start));
+      const { widget } = start;
+      setView(widget === 'places' ? { kind: widget, checkout: openCheckout() } : await read({ ...start, widget }));
       renewed.current = false;
     } catch (error) {
       if (error instanceof LoginRequired) {
@@ -64,7 +127,7 @@ export function App() {
         tell({ source: 'camfit-widget', kind: 'session-expired' });
       } else setView({ kind: 'error' });
     }
-  }, []);
+  }, [openCheckout]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -81,22 +144,17 @@ export function App() {
   }, [run]);
 
   useEffect(() => {
-    const element = root.current;
-    if (!element) return undefined;
-    const observer = new ResizeObserver(() => tell({ source: 'camfit-widget', kind: 'height', height: element.offsetHeight }));
-    observer.observe(element);
+    const observer = new ResizeObserver(tellHeight);
+    observer.observe(root.current!);
     return () => observer.disconnect();
-  }, []);
-
-  // 화면 밖의 iframe 은 브라우저가 그리기를 미뤄 ResizeObserver 가 늦는다. 내용이 바뀌면 바로 높이를 알린다
-  const tellHeight = useCallback(() => {
-    if (root.current) tell({ source: 'camfit-widget', kind: 'height', height: root.current.offsetHeight });
-  }, []);
+  }, [tellHeight]);
   useLayoutEffect(tellHeight, [view, tellHeight]);
 
   // 같은 페이지의 다른 캠핏 위젯에서 로그인하면 이 위젯도 다시 읽는다
   useEffect(() => {
-    const onStorage = () => {
+    const onStorage = ({ key }: StorageEvent) => {
+      // 진행 중인 결제를 저장한 것은 로그인과 상관없다
+      if (key?.startsWith(PAYMENT_KEY)) return;
       if (started.current && forUser(started.current.widget)) void run(started.current);
     };
     window.addEventListener('storage', onStorage);
@@ -118,49 +176,6 @@ export function App() {
     setView({ kind: 'login', popupBlocked: !stopLogin.current });
   };
 
-  // 받은 토큰을 저장하면 같은 페이지의 예약 내역과 쿠폰도 로그인한 것으로 안다
-  const checkout = useMemo<Checkout>(
-    () => ({
-      bookingsLink: BOOKINGS_LINK,
-      open: (request, on) => {
-        const { clientId } = started.current!;
-        return openCheckout(clientId, request, { ...on, token: (token) => saveToken(clientId, token) });
-      },
-    }),
-    [],
-  );
-  const placeSource = useMemo<PlaceSource>(() => {
-    const renew = (): Promise<void> => {
-      if (!renewal.current) {
-        let resolve = () => {};
-        let reject: (error: Error) => void = () => {};
-        const promise = new Promise<void>((ok, no) => {
-          resolve = ok;
-          reject = no;
-        });
-        renewal.current = { promise, resolve, reject };
-        tell({ source: 'camfit-widget', kind: 'session-expired' });
-      }
-      return renewal.current.promise;
-    };
-    // 세션이 끝났으면 한 번만 새로 받아 같은 것을 다시 읽는다
-    const withSession = async <T,>(call: (session: string) => Promise<T>): Promise<T> => {
-      const session = started.current!.session;
-      try {
-        return await call(session);
-      } catch (error) {
-        if (!(error instanceof SessionExpired)) throw error;
-        if (started.current!.session === session) await renew();
-        return call(started.current!.session);
-      }
-    };
-    return {
-      places: () => withSession(loadPlaces),
-      place: (id) => withSession((session) => loadPlace(session, id)),
-      stay: (id, checkIn, checkOut, people) => withSession((session) => loadStay(session, id, checkIn, checkOut, people)),
-    };
-  }, []);
-
   const retry = () => {
     renewed.current = false;
     setView({ kind: 'loading' });
@@ -173,7 +188,7 @@ export function App() {
       {view.kind === 'error' && <StateMessage text="불러오지 못했어요" actionLabel="다시 시도" onAction={retry} />}
       {view.kind === 'exhibitions' && <ExhibitionList exhibitions={view.items} />}
       {view.kind === 'banners' && <BannerCarousel banners={view.items} />}
-      {view.kind === 'places' && <PlaceBooking source={placeSource} checkout={checkout} onLayout={tellHeight} />}
+      {view.kind === 'places' && <PlaceBooking source={placeSource} checkout={view.checkout} onLayout={tellHeight} />}
       {view.kind === 'bookings' && <BookingList bookings={view.items} />}
       {view.kind === 'coupons' && <CouponList coupons={view.items} />}
       {view.kind === 'login' && started.current && forUser(started.current.widget) && (

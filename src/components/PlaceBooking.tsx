@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { Checkout, Choice } from './checkout';
 import { koreanToday, nightsBetween, shortDate, won } from './format';
 import { Picture } from './Picture';
 import { DEFAULT_PEOPLE, PeoplePicker, type People } from './PeoplePicker';
-import { ConfirmStep, PaidStep, PayingStep, type Checkout, type CheckoutWindow, type Choice } from './PlaceCheckout';
+import { CheckoutStep, PaidStep, ProgressStep, type CheckoutForm } from './PlaceCheckout';
 import { PlaceList, PlaceText, type Place, type PlaceDetail } from './PlaceList';
 import { RoomList, totalOf, type Stay } from './RoomList';
 import { Skeleton, StateMessage } from './States';
 import { StayCalendar, type StayDates } from './StayCalendar';
 import { useLoad } from './useLoad';
+import { usePayment } from './usePayment';
 
 /** 숙소 정보를 읽는 길. 위젯은 캠핏 API, 가이드는 예시 값을 넣는다 */
 export interface PlaceSource {
@@ -21,18 +23,6 @@ export class StayRejected extends Error {}
 
 const NO_DATES: StayDates = { checkIn: null, checkOut: null };
 
-const samePeople = (a: People, b: People) => a.adults === b.adults && a.teens === b.teens && a.children === b.children;
-const sameChoice = (a: Choice, b: Choice) => a.place.id === b.place.id && a.room.id === b.room.id && a.stay.checkIn === b.stay.checkIn && a.stay.checkOut === b.stay.checkOut && samePeople(a.people, b.people);
-
-/** 캠핏 창을 연 시도 하나 */
-interface Attempt {
-  choice: Choice;
-  closed: boolean;
-  paid: { price: number; link: string } | null;
-  /** 앞 단계로 돌아가면 false. 결제를 마쳤다고 오면 어디에 있든 다시 보인다 */
-  shown: boolean;
-}
-
 interface Props {
   source: PlaceSource;
   checkout: Checkout;
@@ -40,21 +30,26 @@ interface Props {
   onLayout?: () => void;
 }
 
-/** 숙소 고르기부터 결제 완료까지. 로그인과 결제는 캠핏 창에서 하고, 고른 것은 모두 여기에 두어 창을 닫거나 뒤로 가도 남는다 */
+const PROGRESS_TITLES = { tab: '새 탭에서 결제', checking: '결제 확인', unsure: '결제 확인', login: '결제 확인' };
+
+/** 숙소 고르기부터 결제 완료까지. 고른 것과 적은 것은 모두 여기에 두어 뒤로 가거나 결제에 실패해도 남는다 */
 export function PlaceBooking({ source, checkout, onLayout }: Props) {
-  const [placeId, setPlaceId] = useState<string | null>(null);
-  const [dates, setDates] = useState(NO_DATES);
-  const [people, setPeople] = useState(DEFAULT_PEOPLE);
+  const flow = usePayment(checkout);
+  const { state, resumed } = flow;
+  const before = resumed?.choice;
+  const [placeId, setPlaceId] = useState<string | null>(before?.place.id ?? null);
+  const [dates, setDates] = useState<StayDates>(before?.stay ?? NO_DATES);
+  const [people, setPeople] = useState(before?.people ?? DEFAULT_PEOPLE);
   const [editingDates, setEditingDates] = useState(false);
-  const [roomId, setRoomId] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const [attempt, setAttempt] = useState<Attempt | null>(null);
-  const [blocked, setBlocked] = useState(false);
-  const popup = useRef<CheckoutWindow | null>(null);
+  const [roomId, setRoomId] = useState<string | null>(before?.room.id ?? null);
+  /** 결제 화면으로 넘어간 뒤에만 있다 */
+  const [choice, setChoice] = useState<Choice | null>(before ?? null);
+  const [form, setForm] = useState<CheckoutForm | null>(resumed && { ...resumed.customer, agreed: true });
+  const [login, setLogin] = useState<'open' | 'blocked' | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const dateButton = useRef<HTMLButtonElement>(null);
   /** 손님이 화면을 옮겼을 때만 초점을 옮긴다. 처음 뜰 때 파트너 페이지의 초점을 뺏지 않는다 */
-  const focusNext = useRef<'title' | 'dates' | null>(null);
+  const focusNext = useRef<'title' | 'dates' | null>(resumed && 'title');
 
   const list = useLoad('places', source.places);
   // 숙소가 한 곳이면 목록을 건너뛴다
@@ -67,11 +62,19 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
   const stayData = stay.status === 'ready' ? stay.data : null;
   const room = detail.status === 'ready' ? detail.data.rooms.find(({ id }) => id === roomId) : undefined;
   const total = stayData && room ? totalOf(stayData, room.id) : null;
-  const screen = attempt?.shown ? (attempt.paid ? 'paid' : 'paying') : current === null ? 'list' : confirming && total !== null ? 'confirm' : 'stay';
+  const picked = detail.status === 'ready' && stayData && room && total !== null ? { place: detail.data.place, room, stay: { checkIn: stayData.checkIn, checkOut: stayData.checkOut, nights: stayData.nights }, people } : null;
+  /** 로그인하는 사이 고른 것이 바뀔 수 있어, 마쳤을 때의 것으로 넘어간다 */
+  const latest = useRef(picked);
+  latest.current = picked;
+  const screen = state.step !== 'form' ? state.step : choice ? 'checkout' : current === null ? 'list' : 'stay';
+  const shown = useRef(screen);
 
   useLayoutEffect(() => onLayout?.());
-  useEffect(() => () => popup.current?.stop(), []);
   useEffect(() => {
+    // 결제 화면으로 들고 나거나 결과로 화면이 바뀌면 새 제목을 읽게 한다
+    const picking = (name: string) => name === 'list' || name === 'stay';
+    if (shown.current !== screen && !(picking(screen) && picking(shown.current))) focusNext.current = 'title';
+    shown.current = screen;
     const target = focusNext.current === 'dates' ? dateButton.current : focusNext.current === 'title' ? title.current : null;
     focusNext.current = null;
     target?.focus();
@@ -89,58 +92,30 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
     setEditingDates(!next.checkOut);
     if (next.checkOut) focusNext.current = 'dates';
   };
-  const goConfirm = (on: boolean) => {
-    focusNext.current = 'title';
-    setBlocked(false);
-    setConfirming(on);
+  const goCheckout = () => {
+    setLogin('open');
+    const opened = checkout.login(() => {
+      setLogin(null);
+      setChoice(latest.current);
+    });
+    if (!opened) setLogin('blocked');
   };
-  const pay = (choice: Choice) => {
-    const update = (next: Partial<Attempt>) => setAttempt((now) => now && { ...now, ...next });
-    focusNext.current = 'title';
-    // 같은 것을 결제하던 창이 열려 있으면 그 창으로 간다. 새로 열면 하던 결제가 끊긴다
-    if (attempt && !attempt.closed && sameChoice(attempt.choice, choice)) {
-      popup.current?.focus();
-      update({ shown: true });
-      return;
-    }
-    const opened = checkout.open(
-      {
-        campId: choice.place.id,
-        zoneId: choice.room.id,
-        checkIn: choice.stay.checkIn,
-        checkOut: choice.stay.checkOut,
-        adults: String(choice.people.adults),
-        teens: String(choice.people.teens),
-        children: String(choice.people.children),
-      },
-      {
-        paid: (paid) => {
-          focusNext.current = 'title';
-          update({ paid, shown: true });
-        },
-        closed: () => update({ closed: true }),
-      },
-    );
-    setBlocked(!opened);
-    if (opened) {
-      // 새 창이 열렸으니 앞선 시도의 결과는 더 듣지 않는다
-      popup.current?.stop();
-      popup.current = opened;
-      setAttempt({ choice, closed: false, paid: null, shown: true });
-    } else {
-      // 창이 막혔으면 앞선 시도와 «이미 결제했을 수 있다»는 안내를 그대로 둔다
-      update({ shown: false });
-    }
+  const goRooms = (again = false) => {
+    setChoice(null);
+    flow.reset();
+    if (!again) return;
+    setRoomId(null);
+    stay.retry();
   };
   const restart = () => {
-    focusNext.current = 'title';
-    setAttempt(null);
+    flow.reset();
+    setChoice(null);
+    setForm(null);
     setPlaceId(null);
     setDates(NO_DATES);
     setPeople(DEFAULT_PEOPLE);
     setEditingDates(false);
     setRoomId(null);
-    setConfirming(false);
   };
 
   const header = (text: string, back?: { label: string; go: () => void }) => (
@@ -155,26 +130,27 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
   );
   const failed = (retry: () => void) => <StateMessage text="불러오지 못했어요" actionLabel="다시 시도" onAction={retry} />;
 
-  if (attempt?.shown) {
-    const { choice, closed, paid } = attempt;
-    if (paid) {
-      return (
-        <div className="cf-flow">
-          {header('결제 완료')}
-          <PaidStep choice={choice} {...paid} onRestart={restart} />
-        </div>
-      );
-    }
+  if (state.step === 'paid') {
     return (
       <div className="cf-flow">
-        {header('캠핏에서 결제', {
-          label: '예약 확인',
-          go: () => {
-            focusNext.current = 'title';
-            setAttempt({ ...attempt, shown: false });
-          },
-        })}
-        <PayingStep choice={choice} closed={closed} bookingsLink={checkout.bookingsLink} onRetry={() => pay(choice)} />
+        {header('예약 완료')}
+        <PaidStep choice={state.choice} price={state.price} link={checkout.bookingLink(state.bookingId)} onRestart={restart} />
+      </div>
+    );
+  }
+  if (state.step !== 'form') {
+    return (
+      <div className="cf-flow">
+        {header(PROGRESS_TITLES[state.step])}
+        <ProgressStep checkout={checkout} step={state.step} payment={state.payment} flow={flow} />
+      </div>
+    );
+  }
+  if (choice) {
+    return (
+      <div className="cf-flow">
+        {header('예약자 정보와 결제', state.busy ? undefined : { label: '객실 선택', go: () => goRooms() })}
+        <CheckoutStep checkout={checkout} choice={choice} form={form} onForm={setForm} flow={flow} onRooms={() => goRooms(true)} />
       </div>
     );
   }
@@ -184,16 +160,6 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
       <div className="cf-flow">
         {header('숙소 선택')}
         {list.status === 'ready' ? <PlaceList places={list.data} onSelect={openPlace} /> : list.status === 'failed' ? failed(list.retry) : <Skeleton />}
-      </div>
-    );
-  }
-
-  if (screen === 'confirm' && detail.status === 'ready' && stayData && room && total !== null) {
-    const choice = { place: detail.data.place, room, stay: stayData, people, total };
-    return (
-      <div className="cf-flow">
-        {header('예약 확인', { label: '객실 선택', go: () => goConfirm(false) })}
-        <ConfirmStep choice={choice} unsure={attempt !== null} blocked={blocked} bookingsLink={checkout.bookingsLink} onPay={() => pay(choice)} />
       </div>
     );
   }
@@ -267,9 +233,14 @@ export function PlaceBooking({ source, checkout, onLayout }: Props) {
       {stayData && !soldOut && rooms.length > 0 && (
         <div className="cf-login">
           <p>{room && total !== null ? <>{room.name}, {stayData.nights}박 <strong>{won(total)}</strong></> : '객실을 골라 주세요'}</p>
-          <button type="button" className="cf-button" disabled={total === null} onClick={() => goConfirm(true)}>
+          <button type="button" className="cf-button" disabled={!picked} onClick={goCheckout}>
             다음
           </button>
+          {login && (
+            <p className="cf-login__note" role="status">
+              {login === 'open' ? '로그인 창에서 로그인하면 결제로 넘어가요' : '로그인 창이 막혔어요. 브라우저에서 팝업을 허용하고 다시 눌러 주세요'}
+            </p>
+          )}
         </div>
       )}
     </div>

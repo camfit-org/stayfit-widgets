@@ -34,3 +34,4 @@ body { background: #fff; color: #0a0a0a; font: 16px/1.6 Pretendard, 'Apple SD Go
   .g-page nav strong { display: none; }
   .g-preview { padding: 16px; }
 }
+.g-preview .g-methods { padding: 16px; }

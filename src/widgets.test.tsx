@@ -80,6 +80,17 @@ test('걷어 내면 iframe 도 듣기도 없어진다', () => {
   expect([document.querySelector('iframe'), fetchMock.mock.calls.length]).toEqual([null, 0]);
 });
 
+test('같은 위젯을 여러 개 넣어도 iframe 이름이 서로 다르다', () => {
+  document.body.innerHTML = '<div id="a"></div><div id="b"></div>';
+  const camfit = init({ key: 'pk_x', widgetOrigin: ORIGIN, apiBase: 'https://api.example' });
+  const unmount = camfit.mount('#a', 'places');
+  camfit.mount('#b', 'places');
+  expect([...document.querySelectorAll('iframe')].map(({ name }) => name)).toEqual(['camfit-places-0', 'camfit-places-1']);
+  unmount();
+  camfit.mount('#a', 'places');
+  expect([...document.querySelectorAll('iframe')].map(({ name }) => name)).toEqual(['camfit-places-0', 'camfit-places-1']);
+});
+
 const start = (session: string, widget = 'exhibitions') =>
   act(async () => {
     window.dispatchEvent(new MessageEvent('message', { source: window.parent, data: { source: 'camfit-sdk', kind: 'start', widget, clientId: 'c1', session, apiBase: 'https://evil.example', theme: {} } }));
@@ -107,7 +118,18 @@ test('받은 기획전을 그리고 새 창으로 연다', async () => {
   await start('s');
   const link = screen.getByText('겨울').closest('a')!;
   expect([link.getAttribute('href'), link.target, link.rel]).toEqual(['https://camfit.co.kr/x', '_blank', 'noopener noreferrer']);
-  expect(fetchMock.mock.calls[0]).toEqual(['https://api.example/partner/widget/v1/exhibitions', { headers: { 'X-Camfit-Widget-Session': 's' } }]);
+  expect(fetchMock.mock.calls[0]).toEqual(['https://api.example/partner/widget/v1/exhibitions', { signal: expect.any(Object), headers: { 'X-Camfit-Widget-Session': 's' } }]);
+});
+
+test('결제를 준비할 수 없는 브라우저에서도 다른 위젯은 나온다', async () => {
+  vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
+  vi.stubGlobal('crypto', {});
+  fetchMock.mockImplementation(async () => json(200, { exhibitions: [{ code: 'A', title: '겨울', brief: null, imageUrl: null, link: 'https://camfit.co.kr/x' }] }));
+  render(<App />);
+  await start('s', 'places');
+  expect(screen.getByText('불러오지 못했어요')).toBeTruthy();
+  await start('s');
+  expect(screen.getByText('겨울')).toBeTruthy();
 });
 
 test('배너가 없으면 자리를 차지하지 않는다', () => {
@@ -142,7 +164,7 @@ test('로그인 창이 준 토큰으로만 예약을 읽고, 토큰을 파트너
   await reply('bad', 'https://web.example', window);
   expect(fetchMock).not.toHaveBeenCalled();
   await reply('t1', 'https://web.example', popup);
-  expect(fetchMock.mock.calls).toEqual([['https://api.example/partner/widget/v1/bookings', { headers: { 'X-Camfit-Widget-Session': 's', 'X-Camfit-Widget-User': 't1' } }]]);
+  expect(fetchMock.mock.calls).toEqual([['https://api.example/partner/widget/v1/bookings', { signal: expect.any(Object), headers: { 'X-Camfit-Widget-Session': 's', 'X-Camfit-Widget-User': 't1' } }]]);
   expect(screen.getByText('예시 펜션')).toBeTruthy();
   expect(JSON.stringify(told.mock.calls)).not.toContain('t1');
 });

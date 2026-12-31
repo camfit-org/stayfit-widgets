@@ -1,4 +1,4 @@
-import type { Banner, Booking, Coupon, Exhibition, Place, PlaceDetail, PlaceRoom, Stay } from '../components';
+import type { Banner, Booking, Coupon, Exhibition, Order, People, Place, PlaceDetail, PlaceRoom, Quote, Stay } from '../components';
 import { addDays, nightsBetween, weekdayOf } from '../components/format';
 
 /*
@@ -32,9 +32,6 @@ export const coupons: Coupon[] = [
   { id: 'c2', name: '숙박 할인 쿠폰', discount: { kind: 'price', value: 10000 }, minPrice: 30000, expiresOn: '2027-01-31' },
   { id: 'c3', name: '숙박 5% 할인 쿠폰', discount: { kind: 'percent', value: 5, max: null }, minPrice: 30000, expiresOn: '2027-12-31' },
 ];
-
-/** 가짜 캠핏 창에서 빼 주는 금액. 총액과 실제 결제 금액이 다를 수 있음을 보인다 */
-export const SAMPLE_COUPON = 10000;
 
 interface SampleRoom extends PlaceRoom {
   /** 평일 1박 요금. 금요일과 토요일 밤은 weekend */
@@ -70,12 +67,40 @@ export const placeDetail = (id: string): PlaceDetail | null => {
   if (!found) return null;
   return { place: found.place, rooms: found.rooms.map(({ weekday, weekend, full, ...shown }) => shown) };
 };
-/** 하룻밤씩 요금을 더한다. 없는 숙소면 null */
-export const stayOf = (id: string, checkIn: string, checkOut: string): Stay | null => {
+const EXTRA_PERSON = 20000;
+const extraOf = ({ people }: SampleRoom, nights: number, guests?: People): number =>
+  guests ? Math.max(0, guests.adults + guests.teens + guests.children - people.base) * EXTRA_PERSON * nights : 0;
+/** 하룻밤씩 요금을 더하고, 기준 인원을 넘은 만큼 더 받는다. 없는 숙소면 null */
+export const stayOf = (id: string, checkIn: string, checkOut: string, guests?: People): Stay | null => {
   const found = PLACES.find((p) => p.place.id === id);
   if (!found) return null;
   const nights = nightsBetween(checkIn, checkOut);
   const total = (r: SampleRoom) =>
-    Array.from({ length: nights }, (_, i) => (weekdayOf(addDays(checkIn, i)) >= 5 ? r.weekend : r.weekday)).reduce((sum, price) => sum + price, 0);
+    Array.from({ length: nights }, (_, i) => (weekdayOf(addDays(checkIn, i)) >= 5 ? r.weekend : r.weekday)).reduce((sum, price) => sum + price, extraOf(r, nights, guests));
   return { checkIn, checkOut, nights, rooms: found.rooms.map((r) => ({ id: r.id, available: !r.full, totalPrice: r.full ? null : total(r) })) };
+};
+/** 결제 화면에 보일 값. 예약할 수 없으면 null */
+export const quoteOf = (order: Order): Quote | null => {
+  const room = PLACES.find((p) => p.place.id === order.campId)?.rooms.find((r) => r.id === order.zoneId);
+  const stay = stayOf(order.campId, order.checkIn, order.checkOut, order);
+  const total = stay?.rooms.find((r) => r.id === order.zoneId)?.totalPrice;
+  if (!room || !stay || !total) return null;
+  const extra = extraOf(room, stay.nights, order);
+  return {
+    customer: { name: '김예시', contact: '01000000000' },
+    price: { room: total - extra, extra, total },
+    refund: {
+      rules: [
+        { label: '이용 7일 전까지', percent: 100 },
+        { label: '이용 3일 전까지', percent: 50 },
+        { label: '이용 2일 전부터', percent: 0 },
+      ],
+      notice: '예시 규정이에요. 실제 규정은 숙소마다 달라요',
+    },
+    policies: [
+      { title: '입실과 퇴실', content: '입실은 오후 3시부터, 퇴실은 오전 11시까지예요.\n늦게 도착하면 숙소에 미리 알려 주세요.' },
+      { title: '이용 안내', content: '밤 10시부터는 조용히 해 주세요.\n객실 안에서는 불을 피울 수 없어요.' },
+    ],
+    payment: { provider: 'TOSS', variantKey: 'DEFAULT' },
+  };
 };
