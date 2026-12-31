@@ -2,7 +2,7 @@ import type { Banner, Booking, Coupon, Exhibition } from '../components';
 
 /*
  * 데모와 가이드에 쓰는 값. 2026-12-31 에 캠핏에서 옮겨 적었고 저절로 바뀌지 않는다.
- * 배너와 기획전은 캠핏에 등록된 그대로다. 예약은 실제 숙소, 객실, 주말 요금으로 꾸민 예시이고 고객의 예약이 아니다.
+ * 배너와 기획전은 캠핏에 등록된 그대로다. 예약의 숙소 이름, 객실, 요금은 지어낸 것이다. 사진은 캠핏에 등록된 것을 쓴다.
  * 쿠폰은 할인액과 조건만 실제 값이고 이름은 새로 지었다
  */
 const S3 = 'https://campingagains3.s3.ap-northeast-2.amazonaws.com';
@@ -22,9 +22,9 @@ export const banners: Banner[] = [
   { id: 'b4', alt: '요트 체험', imageUrl: `${S3}/yacht_home_1029x720_4003c6bc39.png`, link: 'https://camfit.co.kr/experience?theme=6af12ac375176182cec0477c' },
 ];
 export const bookings: Booking[] = [
-  { id: 'r1', placeName: '오크힐 글램핑', roomName: 'A타입', imageUrl: `${S3}/20260619_dcf25cd897.png`, checkIn: '2027-01-15', checkOut: '2027-01-17', price: 360000, status: 'upcoming', link: 'https://camfit.co.kr/camp/669f95d3b4364d001e8b93a6' },
-  { id: 'r2', placeName: '힐링 가평오토캠핑장&글램핑', roomName: 'D구역(글램핑)', imageUrl: `${S3}/_b86fc4101d.jpg`, checkIn: '2026-11-07', checkOut: '2026-11-08', price: 200000, status: 'done', link: 'https://camfit.co.kr/camp/676a75aac447e5001d033e5f' },
-  { id: 'r3', placeName: '천안 몽키캠핑장', roomName: 'VIP글램핑', imageUrl: `${S3}/1_17e2209cf1.jpg`, checkIn: '2026-10-30', checkOut: '2026-11-01', price: 518000, status: 'cancelled', link: 'https://camfit.co.kr/camp/6540a9e9e1c9f9001eebdd69' },
+  { id: 'r1', placeName: '별무리고개 글램핑', roomName: '숲속동 3호', imageUrl: `${S3}/20260619_dcf25cd897.png`, checkIn: '2027-01-15', checkOut: '2027-01-17', price: 340000, status: 'upcoming', link: 'https://camfit.co.kr' },
+  { id: 'r2', placeName: '느린솔숲 캠핑장&카라반', roomName: '카라반 2호', imageUrl: `${S3}/_b86fc4101d.jpg`, checkIn: '2026-11-07', checkOut: '2026-11-08', price: 170000, status: 'done', link: 'https://camfit.co.kr' },
+  { id: 'r3', placeName: '여울목언덕 스테이', roomName: '독채 온돌방', imageUrl: `${S3}/1_17e2209cf1.jpg`, checkIn: '2026-10-30', checkOut: '2026-11-01', price: 480000, status: 'cancelled', link: 'https://camfit.co.kr' },
 ];
 export const coupons: Coupon[] = [
   { id: 'c1', name: '숙박 할인 쿠폰', discount: { kind: 'price', value: 20000 }, minPrice: 70000, expiresOn: '2027-01-31' },
